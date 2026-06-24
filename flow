@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Flow AI • 3 языка (исправлено)</title>
+    <style>
+        :root {
+            --bg: #f2f2f7; --surface: rgba(255,255,255,0.72); --text: #1c1c1e;
+            --text-secondary: #8e8e93; --accent: #6c5ce7; --border: rgba(0,0,0,0.08);
+            --glass-bg: rgba(255,255,255,0.45); --input-bg: rgba(235,235,240,0.64);
+            --font: -apple-system, sans-serif; --bubble-ai: rgba(235,235,240,0.75);
+            --icon-gradient: linear-gradient(135deg, #6c5ce7, #a29bfe);
+        }
+        body.theme-white { --bg:#f8f8fa; --surface:rgba(255,255,255,0.78); --text:#111; --text-secondary:#6e6e73; --border:rgba(0,0,0,0.06); --input-bg:rgba(235,235,240,0.7); --glass-bg:rgba(255,255,255,0.55); --bubble-ai:rgba(235,235,240,0.8); }
+        body.theme-black { --bg:#0d0d0f; --surface:rgba(20,20,22,0.75); --text:#f5f5f7; --text-secondary:#98989e; --border:rgba(255,255,255,0.1); --input-bg:rgba(40,40,44,0.65); --glass-bg:rgba(18,18,20,0.55); --bubble-ai:rgba(40,40,44,0.7); --accent:#7b2ff7; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); height: 100vh; display: flex; justify-content: center; align-items: center; transition: background 0.6s; -webkit-tap-highlight-color: transparent; overflow: hidden; position: relative; }
+        .phone { width: 100%; max-width: 430px; height: 94vh; border-radius: 48px; overflow: hidden; box-shadow: 0 35px 80px rgba(0,0,0,0.28); display: flex; flex-direction: column; background: var(--bg); position: relative; z-index: 1; }
+        .header { padding: 14px 18px 10px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+        .logo { font-size: 27px; font-weight: 700; background: var(--icon-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .badge { font-size: 10px; padding: 5px 12px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; }
+        .header-actions { display: flex; gap: 8px; }
+        .icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); backdrop-filter: blur(18px); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 17px; color: var(--text); transition: 0.25s; }
+        .icon-btn:active { transform: scale(0.86); }
+        .dna-icon { width: 38px; height: 38px; border-radius: 50%; background: var(--icon-gradient); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .mode-selector { display: flex; gap: 6px; padding: 6px 14px; overflow-x: auto; z-index: 2; }
+        .mode-selector::-webkit-scrollbar { display: none; }
+        .mode-chip { padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); transition: 0.3s; }
+        .mode-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .chat { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 12px; z-index: 1; }
+        .chat::-webkit-scrollbar { display: none; }
+        .msg { max-width: 86%; padding: 14px 18px; border-radius: 24px; font-size: 15px; line-height: 1.55; word-break: break-word; animation: popIn 0.35s ease; }
+        @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .msg.user { align-self: flex-end; background: var(--icon-gradient); color: #fff; border-bottom-right-radius: 6px; }
+        .msg.ai { align-self: flex-start; background: var(--bubble-ai); backdrop-filter: blur(20px); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
+        .msg .label { font-size: 10px; font-weight: 700; opacity: 0.65; margin-bottom: 4px; }
+        .thinking { align-self: flex-start; padding: 14px 18px; display: flex; gap: 7px; }
+        .thinking .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: bounce 1.3s infinite; }
+        .thinking .dot:nth-child(2) { animation-delay: 0.2s; } .thinking .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%,80%,100% { transform: scale(0.5); opacity: 0.35; } 40% { transform: scale(1.1); opacity: 1; } }
+        .input-area { padding: 8px 14px 18px; display: flex; gap: 10px; align-items: flex-end; z-index: 2; }
+        .input-glass { flex: 1; display: flex; align-items: flex-end; gap: 8px; background: var(--glass-bg); backdrop-filter: blur(32px); border-radius: 26px; padding: 8px 14px; border: 1px solid var(--border); }
+        .input-glass textarea { flex: 1; border: none; background: transparent; font-size: 16px; font-family: inherit; color: var(--text); outline: none; resize: none; max-height: 110px; padding: 8px 0; line-height: 1.45; }
+        .input-glass textarea::placeholder { color: var(--text-secondary); }
+        .send-btn { width: 46px; height: 46px; border-radius: 50%; background: var(--icon-gradient); color: #fff; border: none; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; transition: 0.25s; }
+        .send-btn:active { transform: scale(0.84); }
+        .lang-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 400; }
+        .lang-overlay.hidden { display: none; }
+        .lang-box { background: var(--glass-bg); backdrop-filter: blur(32px); border-radius: 36px; padding: 30px 24px; width: 88%; max-width: 370px; border: 1px solid var(--border); text-align: center; }
+        .lang-box h2 { margin-bottom: 20px; color: var(--text); font-size: 18px; }
+        .lang-option { display: block; width: 100%; padding: 16px; margin: 10px 0; border-radius: 18px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 17px; font-weight: 600; cursor: pointer; transition: 0.25s; text-align: left; }
+        .lang-option.selected { border-color: var(--accent); background: rgba(108,92,231,0.15); box-shadow: 0 0 0 3px rgba(108,92,231,0.2); }
+        .lang-continue { display: block; width: 100%; padding: 16px; margin-top: 20px; border-radius: 18px; border: none; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; transition: 0.25s; }
+    </style>
+</head>
+<body class="theme-white">
+
+<div class="lang-overlay" id="langOverlay">
+    <div class="lang-box">
+        <h2>🌐 Выберите язык / Choose Language</h2>
+        <button class="lang-option selected" id="opt-ru">🇷🇺 Русский</button>
+        <button class="lang-option" id="opt-en">🇬🇧 English</button>
+        <button class="lang-option" id="opt-es">🇪🇸 Español</button>
+        <button class="lang-continue" id="langContinue">▶️ Продолжить</button>
+    </div>
+</div>
+
+<div class="phone">
+    <div class="header"><div class="dna-icon">🧬</div><div class="logo">Flow AI</div><div class="header-actions"><span class="badge">3 ЯЗЫКА</span><button class="icon-btn" id="langBtn">🌐</button><button class="icon-btn" id="themeToggle">🌗</button><button class="icon-btn" id="clearBtn">🗑️</button></div></div>
+    <div class="mode-selector">
+        <div class="mode-chip active" data-mode="smart">🧠 <span id="smartText">Умный</span></div>
+        <div class="mode-chip" data-mode="normal">💬 <span id="normalText">Обычный</span></div>
+    </div>
+    <div class="chat" id="chat"><div class="msg ai"><div class="label" id="aiLabel">Flow AI</div><span id="welcomeText">👋 Я Flow AI -- быстрый поиск. Выберите язык и спросите!</span></div></div>
+    <div class="input-area">
+        <div class="input-glass"><textarea id="input" rows="1" placeholder="Спросите..."></textarea></div>
+        <button class="send-btn" id="sendBtn">➤</button>
+    </div>
+</div>
+
+<script>
+// ============ ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ============
+var currentLang = 'ru';
+var selectedLang = 'ru';
+var currentMode = 'smart';
+
+// ============ ПЕРЕВОДЫ ============
+var translations = {
+    ru: {
+        smart: 'Умный', normal: 'Обычный',
+        welcome: '👋 Я Flow AI -- быстрый поиск. Выберите язык и спросите!',
+        placeholder: 'Спросите...',
+        clear_chat: 'Чат очищен.',
+        not_found: '🤔 По вашему запросу ничего не найдено. Попробуйте переформулировать.',
+        you: 'Вы', flow_ai: 'Flow AI',
+        greeting: '👋 Здравствуйте! Я Flow AI. Спрашивайте!',
+        thanks: '😊 Пожалуйста!',
+        continue_btn: '▶️ Продолжить',
+        lang_title: '🌐 Выберите язык / Choose Language',
+    },
+    en: {
+        smart: 'Smart', normal: 'Normal',
+        welcome: '👋 I am Flow AI -- fast search. Choose a language and ask!',
+        placeholder: 'Ask...',
+        clear_chat: 'Chat cleared.',
+        not_found: '🤔 Nothing found. Try rephrasing.',
+        you: 'You', flow_ai: 'Flow AI',
+        greeting: '👋 Hello! I am Flow AI. Ask me!',
+        thanks: '😊 You\'re welcome!',
+        continue_btn: '▶️ Continue',
+        lang_title: '🌐 Choose Language',
+    },
+    es: {
+        smart: 'Inteligente', normal: 'Normal',
+        welcome: '👋 Soy Flow AI -- búsqueda rápida. ¡Elige y pregunta!',
+        placeholder: 'Pregunta...',
+        clear_chat: 'Chat limpiado.',
+        not_found: '🤔 No encontrado. Reformula.',
+        you: 'Tú', flow_ai: 'Flow AI',
+        greeting: '👋 ¡Hola! Soy Flow AI. ¡Pregunta!',
+        thanks: '😊 ¡De nada!',
+        continue_btn: '▶️ Continuar',
+        lang_title: '🌐 Elige idioma',
+    }
+};
+
+function t(key) {
+    var lang = translations[currentLang];
+    if (!lang) lang = translations['ru'];
+    return lang[key] || key;
+}
+
+function updateInterface() {
+    document.getElementById('smartText').textContent = t('smart');
+    document.getElementById('normalText').textContent = t('normal');
+    document.getElementById('welcomeText').textContent = t('welcome');
+    document.getElementById('aiLabel').textContent = t('flow_ai');
+    document.getElementById('input').placeholder = t('placeholder');
+    document.getElementById('langContinue').textContent = t('continue_btn');
+}
+
+// ============ ЯЗЫКИ ============
+function selectLang(lang) {
+    selectedLang = lang;
+    document.querySelectorAll('.lang-option').forEach(function(btn) { btn.classList.remove('selected'); });
+    document.getElementById('opt-' + lang).classList.add('selected');
+}
+
+function applyLanguage() {
+    currentLang = selectedLang;
+    try { localStorage.setItem('flow_lang', currentLang); } catch(e) {}
+    document.getElementById('langOverlay').classList.add('hidden');
+    updateInterface();
+}
+
+// Запуск
+var savedLang = 'ru';
+try { savedLang = localStorage.getItem('flow_lang') || 'ru'; } catch(e) {}
+if (savedLang === 'ru') {
+    document.getElementById('langOverlay').classList.remove('hidden');
+    selectLang('ru');
+    updateInterface();
+} else {
+    currentLang = savedLang;
+    selectedLang = savedLang;
+    document.getElementById('langOverlay').classList.add('hidden');
+    updateInterface();
+}
+
+// ============ КНОПКИ ЯЗЫКОВ ============
+document.getElementById('opt-ru').addEventListener('click', function() { selectLang('ru'); });
+document.getElementById('opt-en').addEventListener('click', function() { selectLang('en'); });
+document.getElementById('opt-es').addEventListener('click', function() { selectLang('es'); });
+document.getElementById('langContinue').addEventListener('click', function() { applyLanguage(); });
+document.getElementById('langBtn').addEventListener('click', function() {
+    selectedLang = currentLang;
+    document.querySelectorAll('.lang-option').forEach(function(btn) { btn.classList.remove('selected'); });
+    document.getElementById('opt-' + currentLang).classList.add('selected');
+    document.getElementById('langOverlay').classList.remove('hidden');
+});
+
+// ============ РЕЖИМЫ ============
+document.querySelectorAll('.mode-chip').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+        document.querySelectorAll('.mode-chip').forEach(function(c) { c.classList.remove('active'); });
+        this.classList.add('active');
+        currentMode = this.dataset.mode;
+    });
+});
+
+// ============ МАТЕМАТИКА ============
+function solveMath(text) {
+    try {
+        var c = text.replace(/[^0-9\+\-\*\/\.\(\)\^xX\s]/g, '').replace(/x/gi, '*').replace(/\^/g, '**').replace(/\s+/g, '');
+        if (c && /[\d]/.test(c) && /[\+\-\*\/]/.test(c)) {
+            var r = eval(c);
+            if (!isNaN(r) && isFinite(r)) return '📐 = <b>' + r + '</b>';
+        }
+    } catch(e) {}
+    return null;
+}
+
+// ============ ПОИСК ============
+async function getBestAnswer(query) {
+    var wikiLang = currentLang === 'en' ? 'en' : currentLang === 'es' ? 'es' : 'ru';
+    
+    // Параллельные запросы
+    var results = await Promise.all([
+        // Википедия
+        (async function() {
+            try {
+                var url = 'https://' + wikiLang + '.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(query) + '&srlimit=1&format=json&origin=*';
+                var resp = await fetch(url);
+                var data = await resp.json();
+                if (data.query && data.query.search.length > 0) {
+                    var title = data.query.search[0].title;
+                    var pageUrl = 'https://' + wikiLang + '.wikipedia.org/w/api.php?action=query&prop=extracts&exintro&explaintext&titles=' + encodeURIComponent(title) + '&format=json&origin=*';
+                    var pageResp = await fetch(pageUrl);
+                    var pageData = await pageResp.json();
+                    var pages = pageData.query.pages;
+                    for (var p in pages) {
+                        if (pages[p].extract && pages[p].extract.length >= 80) {
+                            var text = pages[p].extract.replace(/\n/g, ' ').trim();
+                            if (text.length > 800) text = text.substring(0, 800) + '...';
+                            return { title: title, text: text, source: wikiLang + '.wikipedia.org' };
+                        }
+                    }
+                }
+            } catch(e) {}
+            return null;
+        })(),
+        // DuckDuckGo
+        (async function() {
+            try {
+                var url = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(query) + '&format=json&no_html=1&skip_disambig=1&origin=*';
+                var resp = await fetch(url);
+                var data = await resp.json();
+                if (data.AbstractText && data.AbstractText.length >= 80) {
+                    var text = data.AbstractText;
+                    if (text.length > 800) text = text.substring(0, 800) + '...';
+                    return { title: query, text: text, source: 'DuckDuckGo' };
+                }
+            } catch(e) {}
+            return null;
+        })()
+    ]);
+    
+    // Возвращаем первый успешный результат
+    for (var i = 0; i < results.length; i++) {
+        if (results[i]) return results[i];
+    }
+    return null;
+}
+
+// ============ ОТПРАВКА ============
+async function send() {
+    var inp = document.getElementById('input');
+    var text = inp.value.trim();
+    if (!text) return;
+    
+    // Сообщение пользователя
+    addMsg('user', text);
+    inp.value = '';
+    inp.style.height = 'auto';
+    
+    // Показываем индикатор загрузки
+    var tid = showThink();
+    
+    // Проверяем математику
+    var math = solveMath(text);
+    if (math) {
+        removeThink(tid);
+        addMsg('ai', math);
+        scrollDown();
+        return;
+    }
+    
+    // Приветствия
+    var ql = text.toLowerCase().trim();
+    if (/^(привет|здравствуй|hi|hello|hola)$/i.test(ql)) {
+        removeThink(tid);
+        addMsg('ai', t('greeting'));
+        scrollDown();
+        return;
+    }
+    if (/^(спасибо|thanks|gracias)$/i.test(ql)) {
+        removeThink(tid);
+        addMsg('ai', t('thanks'));
+        scrollDown();
+        return;
+    }
+    
+    // Поиск в интернете
+    var best = await getBestAnswer(text);
+    
+    removeThink(tid);
+    
+    if (best && best.text.length >= 80) {
+        var response = '🌐 <b>' + best.title + '</b>\n📎 ' + best.source + '\n\n' + best.text;
+        addMsg('ai', response);
+    } else {
+        addMsg('ai', t('not_found'));
+    }
+    scrollDown();
+}
+
+// ============ UI ФУНКЦИИ ============
+function addMsg(type, text) {
+    var chat = document.getElementById('chat');
+    var d = document.createElement('div');
+    d.className = 'msg ' + type;
+    var label = type === 'user' ? t('you') : t('flow_ai');
+    d.innerHTML = '<div class="label">' + label + '</div>' + text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    chat.appendChild(d);
+    scrollDown();
+}
+
+function showThink() {
+    var id = 't-' + Date.now();
+    var chat = document.getElementById('chat');
+    var d = document.createElement('div');
+    d.className = 'thinking';
+    d.id = id;
+    d.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+    chat.appendChild(d);
+    scrollDown();
+    return id;
+}
+
+function removeThink(id) {
+    var el = document.getElementById(id);
+    if (el) el.remove();
+}
+
+function scrollDown() {
+    var chat = document.getElementById('chat');
+    setTimeout(function() { chat.scrollTop = chat.scrollHeight; }, 50);
+}
+
+// ============ ТЕМЫ ============
+function setTheme(t) {
+    document.body.className = 'theme-' + t;
+    try { localStorage.setItem('fait_theme', t); } catch(e) {}
+}
+
+function toggleTheme() {
+    var current = document.body.className.replace('theme-', '');
+    setTheme(current === 'white' ? 'black' : 'white');
+}
+
+function clearChat() {
+    document.getElementById('chat').innerHTML = '<div class="msg ai"><div class="label">' + t('flow_ai') + '</div>' + t('clear_chat') + '</div>';
+}
+
+// ============ КНОПКИ ============
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+document.getElementById('clearBtn').addEventListener('click', clearChat);
+document.getElementById('sendBtn').addEventListener('click', send);
+document.getElementById('input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        send();
+    }
+});
+
+// ============ ЗАГРУЗКА ТЕМЫ ============
+var savedTheme = 'white';
+try { savedTheme = localStorage.getItem('fait_theme') || 'white'; } catch(e) {}
+setTheme(savedTheme);
+</script>
+</body>
+</html>
